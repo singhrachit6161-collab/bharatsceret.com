@@ -67,22 +67,18 @@ public/placeholders/    original, clearly labelled placeholder artwork (scripts/
 Collections are nested categories (`categories.parent_id`), managed in **Admin → Collections**:
 
 ```
-Dry Fruits      Almonds · Cashews · Pistachios · Walnuts · Raisins · Dates
-Flavour Lab     Flavoured Nuts · Flavoured Makhana · Roasted · Build Your Own
-Spices          Single Origin · Whole Spices · Ground · Regional Blends
-Snacks          Makhana · Traditional Snacks · Seeds · Trail Mixes
-Pantry          Honey · Pickles · Chutneys · Specialty Foods
+Dry Fruits      Almonds · Cashews · Walnuts · Raisins · Dried Apricots
+Spices          Single Origin · Whole Spices
+Snacks          Makhana · Seeds
 Tea & Beverages Kahwa · Chai · Regional Tea
-Regions         Kashmir · Punjab · Himachal · Uttarakhand · Rajasthan · Uttar Pradesh
 Gifting         Festivals · Weddings · Corporate · Build Your Own · Luxury
 ```
 
 - **Menus:** top-level collections marked "Show in menus" form the main menu. Their marked children appear in each dropdown and in the mobile menu.
 - **Parent pages:** a parent collection's page lists every product in its sub-collections. For example, `/category/dry-fruits` includes almonds.
 - **Coupons:** a coupon scoped to a parent collection applies to products in its sub-collections.
-- **Regions:** regions are collections too. Tag a product with both its type and its region (e.g. *Walnuts* and *Kashmir*). It then appears in both places, and the product page shows a region badge.
-- **Adding a region:** add it in Admin → Collections with parent *Regions*. It appears in the menu and the homepage "Explore by region" section automatically.
-- **Build Your Own:** *Gifting → Build Your Own* opens the hamper builder (see below). *Flavour Lab → Build Your Own* is still a plain collection; an interactive trail-mix builder is not built yet.
+- **Regions:** the store can also group products by region (add a top-level collection with slug `regions` and child collections). The homepage "Explore by region" section and the region badge on product pages appear only when such collections exist.
+- **Build Your Own:** *Gifting → Build Your Own* opens the hamper builder (see below).
 
 ## Build Your Own Hamper
 
