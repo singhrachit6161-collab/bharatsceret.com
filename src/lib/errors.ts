@@ -34,6 +34,12 @@ const MESSAGES: Record<string, string> = {
   RETURN_NOT_FOUND: "Return request not found.",
   EMAIL_REQUIRED: "Your account needs an email address for alerts.",
   TOO_MANY_ALERTS: "You have too many stock alerts. Remove some first.",
+  USER_NOT_FOUND: "No account uses that email. Ask the person to register on the store first.",
+  LAST_OWNER: "You cannot remove the last owner. Add another owner first.",
+  PRODUCT_HAS_ORDERS: "This product appears in customer orders, so it is kept for the order history. Set its status to Archived to hide it from the store.",
+  PRODUCT_NOT_FOUND: "Product not found.",
+  CUSTOMER_NOT_FOUND: "Customer not found.",
+  INVALID_RANGE: "Choose a date range of up to 400 days.",
   INVOICE_NOT_READY: "The invoice is issued once the order is packed for dispatch.",
 };
 

@@ -2,7 +2,7 @@
 
 import {
   BarChart3, Boxes, ClipboardList, FileText, Image as ImageIcon, LifeBuoy, Mail, MessageSquare, Package,
-  ScrollText, Settings, Tag, Tags, Undo2, Users,
+  ScrollText, Settings, ShieldCheck, Tag, Tags, Undo2, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,6 +22,7 @@ const ITEMS = [
   { href: "/admin/support", label: "Support", icon: LifeBuoy, admin: false },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail, admin: true },
   { href: "/admin/settings", label: "Settings", icon: Settings, admin: true },
+  { href: "/admin/staff", label: "Staff & access", icon: ShieldCheck, admin: true },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText, admin: true },
 ];
 

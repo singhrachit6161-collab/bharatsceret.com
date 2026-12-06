@@ -23,7 +23,13 @@ on conflict do nothing;
 
 ## Adding / removing staff
 
-Use the same SQL with `'admin'` or `'operations'`. To revoke access:
+After the first owner exists, use **Admin → Staff & access**:
+1. The person registers a normal account on the store.
+2. An owner enters that email and picks a role (Operations, Admin or Owner).
+
+Owners can remove roles on the same page. Every change is written to the audit log, and the last owner can't be removed. Admins can see the team but can't change it.
+
+If you prefer SQL, use the same statement as above with `'admin'` or `'operations'`. To revoke access:
 
 ```sql
 delete from public.user_roles

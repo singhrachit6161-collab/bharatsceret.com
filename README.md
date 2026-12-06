@@ -119,6 +119,7 @@ Gifting         Festivals · Weddings · Corporate · Build Your Own · Luxury
 | 8 | `20261021000008_category_tree.sql` | Nested catalogue: listings roll up to parent collections, `regions` homepage section, cycle guard |
 | 9 | `20261021000009_hamper_builder.sql` | Hamper boxes (`hamper_capacity`), `order_bundles` snapshots, `place_order` with hamper validation, listing hides boxes |
 | 10 | `20261021000010_commerce_essentials.sql` | GST invoices (numbered per financial year, immutable), return requests, back-in-stock alerts, Shiprocket shipment fields and carrier-event function |
+| 11 | `20261021000011_admin_control.sql` | Privacy-safe visitor analytics and the dashboard report, full customer profile, staff management by the owner, safe product deletion |
 
 **How to apply them:**
 - **Supabase CLI:** `supabase link --project-ref <ref>`, then `supabase db push`.
@@ -204,13 +205,17 @@ See [docs/INVOICES_RETURNS.md](docs/INVOICES_RETURNS.md).
 **Shipping:** manual tracking, or **Shiprocket**, which covers live PIN serviceability, AWB, pickup and label booking from the order page, and tracking webhooks that move orders forward automatically. See [docs/SHIPPING.md](docs/SHIPPING.md).
 
 **Admin:**
-- Dashboard
-- Orders: fulfilment, shipments (manual or Shiprocket booking), invoices, cancel, refund, COD collection, restock
+- **Dashboard:**
+  - visitors, page views and the shopping funnel (visited → viewed a product → added to bag → started checkout → ordered)
+  - conversion rate, order value and average order, new and returning customers
+  - a day-by-day revenue and visitor chart; traffic sources, devices and landing pages
+  - sales, COD outstanding, refunds, low stock and bestsellers
+- **Orders:** fulfilment, shipments (manual or Shiprocket booking), invoices, cancel, refund, COD collection, restock, and **CSV export** of the filtered list
 - Returns
-- Products: variants, image upload/reorder
+- **Products:** a **Catalogue** view of every product as a card. Edit price, MRP and stock for each pack size in place, publish, draft or archive, open the full editor, or delete. The full editor covers variants, image upload and reorder, labelling and GST fields. Products that appear in orders can only be archived, never deleted.
 - Categories
 - Inventory
-- Customers
+- **Customers:** searchable list, plus a full profile for each customer: contact details and email/call/WhatsApp links, sign-up and last sign-in, lifetime value, every order, addresses, wishlist, reviews, returns and support requests.
 - Coupons
 - Review moderation
 - Homepage banners and sections
@@ -218,7 +223,10 @@ See [docs/INVOICES_RETURNS.md](docs/INVOICES_RETURNS.md).
 - Settings
 - Support
 - Newsletter export
+- **Staff & access:** the owner gives or removes owner, admin and operations access by email, with no SQL needed. The last owner can never be removed.
 - Audit log
+
+**Visitor analytics privacy:** no cookies, IP addresses or user IDs are stored. A visitor is a salted hash of (day, IP, browser) that changes daily, so each visitor counts once per day and can't be followed across days. Bots and browsers with Do Not Track are skipped, and data older than 13 months is deleted by the maintenance job. Mention this cookie-free analytics in your privacy policy.
 
 **Security:** RLS on every table, role checks on every admin action, and no secrets in client code.
 

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { adminContext, audit, denied, formBool, formString, refreshStorefront, type AdminFormState } from "@/lib/admin";
 import { ADMIN_ROLES } from "@/lib/auth";
+import { friendlyError } from "@/lib/errors";
 import { sniffImageType } from "@/lib/image-sniff";
 import { rupeesToPaise } from "@/lib/money";
 import { slugify, slugSchema } from "@/lib/validation";
@@ -188,6 +189,115 @@ export async function deleteVariant(_prev: AdminFormState, fd: FormData): Promis
   } catch (e) {
     return denied(e);
   }
+}
+
+/** Catalogue view: set a product's status. Publishing runs the same labelling checklist as the full editor. */
+export async function quickSetProductStatus(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  try {
+    const { db, user } = await adminContext(ADMIN_ROLES);
+    const id = formString(fd, "product_id");
+    const status = z.enum(["draft", "active", "archived"]).safeParse(formString(fd, "status"));
+    if (!uuid.safeParse(id).success || !status.success) return { ok: false, message: "Invalid request." };
+    const { data: product } = await db
+      .from("products")
+      .select("description, ingredients, manufacturer_info, fssai_license, country_of_origin, published_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (!product) return { ok: false, message: "Product not found." };
+    if (status.data === "active") {
+      const missing = await publishProblems(db, id, product as unknown as z.infer<typeof productSchema>);
+      if (missing.length) return { ok: false, message: `Cannot publish yet. Missing: ${missing.join(", ")}. Open Edit to add them.` };
+    }
+    const { error } = await db
+      .from("products")
+      .update({ status: status.data, ...(status.data === "active" && !product.published_at ? { published_at: new Date().toISOString() } : {}) })
+      .eq("id", id);
+    if (error) return { ok: false, message: "Could not change status." };
+    await audit(db, user.id, "product.status", "product", id, { status: status.data });
+    refreshStorefront();
+    revalidatePath("/admin/products");
+    return { ok: true, message: status.data === "active" ? "Published." : status.data === "archived" ? "Archived: hidden from the store." : "Moved to draft: hidden from the store." };
+  } catch (e) {
+    return denied(e);
+  }
+}
+
+const quickVariantSchema = z.object({
+  variant_id: z.uuid(),
+  price: z.string().trim().min(1, "Enter a price."),
+  compare_at: z.string().trim().optional(),
+  stock: z.string().trim().regex(/^\d{1,6}$/, "Stock must be a whole number."),
+});
+
+/**
+ * Catalogue view: edit one pack size's price, compare-at price and stock in
+ * place. Stock changes go through adjust_inventory, so they are logged and can
+ * never drop below units already reserved by open orders.
+ */
+export async function quickUpdateVariant(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  try {
+    const { db, user } = await adminContext(ADMIN_ROLES);
+    const parsed = quickVariantSchema.safeParse(Object.fromEntries(fd));
+    if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+    const v = parsed.data;
+    const price = rupeesToPaise(v.price);
+    const compareAt = v.compare_at ? rupeesToPaise(v.compare_at) : null;
+    if (price === null || price <= 0) return { ok: false, message: "Enter a valid price in rupees." };
+    if (v.compare_at && (compareAt === null || compareAt <= price)) return { ok: false, message: "MRP must be higher than the price (or left empty)." };
+
+    const { data: current } = await db
+      .from("product_variants")
+      .select("product_id, sku, price_paise, compare_at_paise, inventory (on_hand)")
+      .eq("id", v.variant_id)
+      .maybeSingle();
+    if (!current) return { ok: false, message: "Pack size not found." };
+    const inv = current.inventory as unknown as { on_hand: number } | { on_hand: number }[] | null;
+    const onHand = Array.isArray(inv) ? (inv[0]?.on_hand ?? 0) : (inv?.on_hand ?? 0);
+    const changes: string[] = [];
+
+    if (Number(current.price_paise) !== price || (current.compare_at_paise === null ? null : Number(current.compare_at_paise)) !== compareAt) {
+      const { error } = await db.from("product_variants").update({ price_paise: price, compare_at_paise: compareAt }).eq("id", v.variant_id);
+      if (error) return { ok: false, message: "Could not save the price." };
+      await audit(db, user.id, "variant.price", "variant", v.variant_id, { sku: current.sku, from: current.price_paise, to: price });
+      changes.push("price");
+    }
+    const delta = Number(v.stock) - onHand;
+    if (delta !== 0) {
+      const { error } = await db.rpc("adjust_inventory", { p_variant_id: v.variant_id, p_delta: delta, p_note: "Catalogue quick edit" });
+      if (error) return { ok: false, message: friendlyError(error) };
+      changes.push("stock");
+    }
+    if (!changes.length) return { ok: true, message: "No changes." };
+    refreshStorefront();
+    revalidatePath("/admin/products");
+    revalidatePath(`/admin/products/${current.product_id}`);
+    return { ok: true, message: `Saved ${changes.join(" and ")}.` };
+  } catch (e) {
+    return denied(e);
+  }
+}
+
+/**
+ * Permanently delete a product with its pack sizes, stock records and images.
+ * Products that appear in any order are refused (archive them instead) so
+ * order history and invoices stay intact.
+ */
+export async function deleteProduct(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  try {
+    const { db } = await adminContext(ADMIN_ROLES);
+    const id = formString(fd, "product_id");
+    if (!uuid.safeParse(id).success) return { ok: false, message: "Invalid product." };
+    if (formString(fd, "confirm") !== "DELETE") return { ok: false, message: "Type DELETE to confirm." };
+    const { data, error } = await db.rpc("admin_delete_product", { p_product_id: id });
+    if (error) return { ok: false, message: friendlyError(error) };
+    const paths = (data ?? []) as string[];
+    if (paths.length) await db.storage.from("product-images").remove(paths);
+    refreshStorefront();
+    revalidatePath("/admin/products");
+  } catch (e) {
+    return denied(e);
+  }
+  redirect("/admin/products?deleted=1");
 }
 
 // --- Images -----------------------------------------------------------------

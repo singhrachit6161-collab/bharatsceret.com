@@ -34,7 +34,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
             {rows.map((c) => (
               <tr key={c.user_id}>
                 <Td>
-                  <span className="font-medium">{c.full_name || "—"}</span>
+                  <Link href={`/admin/customers/${c.user_id}`} className="font-medium text-walnut hover:underline">{c.full_name || "View customer"}</Link>
                   <span className="block text-xs text-muted">{c.email}{c.phone ? ` · ${c.phone}` : ""}</span>
                 </Td>
                 <Td>{new Date(c.joined_at).toLocaleDateString("en-IN")}</Td>
