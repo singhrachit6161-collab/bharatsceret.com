@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteVariant, saveVariant, updateImage, uploadProductImage } from "@/app/admin/actions/catalog";
+import { deleteProduct, deleteVariant, saveVariant, updateImage, uploadProductImage } from "@/app/admin/actions/catalog";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Check, Field } from "@/components/admin/fields";
 import { ProductForm, type ProductRow } from "@/components/admin/ProductForm";
@@ -163,6 +163,20 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       <section>
         <h2 className="mb-3 text-lg font-semibold text-walnut">Product details</h2>
         <ProductForm product={product as ProductRow} categories={(categories ?? []) as Category[]} selected={selected} />
+      </section>
+
+      <section className="card border-danger/30 p-5">
+        <h2 className="font-semibold text-danger">Delete product</h2>
+        <p className="mt-1 mb-3 text-sm text-muted">
+          Permanently removes this product, its pack sizes, stock and images. This cannot be undone. Products that customers have ordered cannot be deleted; set their status to <strong>Archived</strong> instead to hide them from the store.
+        </p>
+        <ActionForm action={deleteProduct} submitLabel="Delete product permanently" variant="danger" pendingLabel="Deleting…" className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="product_id" value={product.id} />
+          <div>
+            <label htmlFor="del-confirm" className="label">Type DELETE to confirm</label>
+            <input id="del-confirm" name="confirm" autoComplete="off" required className="input" />
+          </div>
+        </ActionForm>
       </section>
     </div>
   );

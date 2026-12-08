@@ -1,5 +1,6 @@
 import { Footer } from "@/components/store/Footer";
 import { Header } from "@/components/store/Header";
+import { SiteTracker } from "@/components/store/SiteTracker";
 import { SetupNotice } from "@/components/ui/SetupNotice";
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
         {children}
       </main>
       <Footer />
+      <SiteTracker />
     </>
   );
 }

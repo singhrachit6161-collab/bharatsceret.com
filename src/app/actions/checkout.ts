@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { recordSiteEvent } from "@/lib/analytics";
 import { getSessionUser } from "@/lib/auth";
 import { quoteCheckout, type Quote } from "@/lib/checkout";
 import { EMPTY_CART } from "@/lib/cart";
@@ -105,6 +106,7 @@ export async function placeOrder(_prev: PlaceOrderState, formData: FormData): Pr
   if (input.payment_method === "cod") {
     await writeCart(EMPTY_CART);
     if (order.created) {
+      await recordSiteEvent("purchase");
       await notify("order_confirmed", { to: user.email, orderNumber: order.order_number, totalPaise: quote.totals.totalPaise });
     }
     revalidatePath("/", "layout");
@@ -234,6 +236,7 @@ export async function verifyPayment(input: unknown): Promise<{ ok: true; status:
     if (error) return { ok: false, error: friendlyError(error, "We could not confirm your payment yet.") };
     await writeCart(EMPTY_CART);
     if (outcome === "confirmed" || outcome === "late_confirmed") {
+      await recordSiteEvent("purchase");
       await notify("payment_confirmed", { to: order.contact_email, orderNumber: order.order_number, totalPaise: Number(order.total_paise) });
     }
     revalidatePath("/", "layout");

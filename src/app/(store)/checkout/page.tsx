@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/store/CheckoutForm";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { recordSiteEvent } from "@/lib/analytics";
 import { requireUser } from "@/lib/auth";
 import { quoteCheckout } from "@/lib/checkout";
 import { getCartView } from "@/lib/data/cart";
@@ -18,6 +19,7 @@ export default async function CheckoutPage() {
   const user = await requireUser("/checkout");
   const view = await getCartView();
   if (view.isEmpty || view.hasIssues) redirect("/cart");
+  await recordSiteEvent("checkout");
   const lines = view.lines;
   const count = lines.length + view.bundles.length;
 

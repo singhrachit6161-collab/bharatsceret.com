@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnalyticsPanel, type Analytics } from "@/components/admin/AnalyticsPanel";
 import { PageHeader, Stat, Table, Td, Th } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { requireStaffPage } from "@/lib/auth";
@@ -37,13 +38,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const toExclusive = new Date(parseDate(ymd(toDay), toDay).getTime() + 86400_000);
 
   const supabase = await createClient();
-  const [{ data, error }, { data: recent }] = await Promise.all([
+  const [{ data, error }, { data: recent }, { data: analytics }] = await Promise.all([
     supabase.rpc("admin_dashboard", { p_from: from.toISOString(), p_to: toExclusive.toISOString() }),
     supabase
       .from("orders")
       .select("id, order_number, status, payment_method, payment_status, total_paise, created_at")
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase.rpc("admin_analytics", { p_from: ymd(from), p_to: ymd(toDay) }),
   ]);
   if (error || !data) return <p className="text-danger">Could not load dashboard.</p>;
   const d = data as Dashboard;
@@ -63,6 +65,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <button type="submit" className="btn-primary py-2">Apply</button>
       </form>
 
+      {analytics ? <AnalyticsPanel a={analytics as Analytics} /> : <p className="card p-3 text-sm text-muted">Visitor analytics are not available for this range.</p>}
+
+      <h2 className="text-lg font-semibold text-walnut">Money &amp; operations</h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Net sales (confirmed)" value={formatINR(Number(d.sales_paise))} hint={`${d.paid_orders} paid orders in range`} />
         <Stat label="Orders" value={d.orders_count} hint="Excludes unpaid online orders" />

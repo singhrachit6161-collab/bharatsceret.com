@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { recordSiteEvent } from "@/lib/analytics";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { isServiceRoleConfigured, serverEnv } from "@/lib/server-env";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -21,5 +22,6 @@ export async function POST(request: NextRequest) {
   const sessionHash = createHash("sha256").update(`${serverEnv.viewHashSalt}|${day}|${ip}|${ua}`).digest("hex").slice(0, 32);
   // Service role: view events are not writable by clients (prevents count inflation via direct API calls).
   await createServiceClient().rpc("record_product_view", { p_product_id: body.data.productId, p_session_hash: sessionHash });
+  await recordSiteEvent("product_view");
   return NextResponse.json({ ok: true });
 }

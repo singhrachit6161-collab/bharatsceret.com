@@ -6,6 +6,7 @@ import {
   addBundle, addLine, aggregateCart, cartCount, cleanText, MAX_BUNDLES, MAX_MESSAGE, MAX_RECIPIENT, newBundleId,
   removeBundle, setLine, type CartState,
 } from "@/lib/cart";
+import { recordSiteEvent } from "@/lib/analytics";
 import { CartFullError, readCart, writeCart } from "@/lib/data/cart";
 import { availableFrom } from "@/lib/data/catalog";
 import { getHamperBoxes, getHamperItems } from "@/lib/data/hamper";
@@ -77,6 +78,7 @@ export async function addToCart(input: { variantId: string; quantity: number }):
   const next = addLine(cart, parsed.data.variantId, parsed.data.quantity);
   const failed = await save(next);
   if (failed) return failed as ActionResult<{ count: number }>;
+  await recordSiteEvent("add_to_cart");
   return { ok: true, data: { count: cartCount(next) }, message: "Added to cart" };
 }
 
@@ -154,6 +156,7 @@ export async function addHamperToCart(input: unknown): Promise<ActionResult<{ co
   });
   const failed = await save(next);
   if (failed) return failed as ActionResult<{ count: number }>;
+  await recordSiteEvent("add_to_cart");
   return { ok: true, data: { count: cartCount(next) }, message: "Hamper added to your bag" };
 }
 
